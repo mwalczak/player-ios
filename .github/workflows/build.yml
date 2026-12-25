@@ -1,0 +1,82 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core tests
+    runs-on: ubuntu-24.04
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      # The flag works around a linker error of Swift 6.1's Observation library on Linux.
+      - run: swift test --package-path Core -Xlinker --allow-shlib-undefined
+
+  app:
+    name: ${{ matrix.name }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: iPhone, device: iPhone 16 }
+          - { name: iPad, device: iPad Pro 11-inch (M4) }
+          - { name: IPA }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Vendor
+          key: vlckit-${{ hashFiles('scripts/fetch-vlckit.sh') }}
+      - run: scripts/setup.sh
+
+      - name: Test on ${{ matrix.device }}
+        if: matrix.device
+        run: |
+          set -o pipefail
+          python3 tools/mock_server.py 8099 > server.log 2>&1 &
+          xcodebuild test -project BunnyPlayer.xcodeproj -scheme BunnyPlayer \
+            -destination "platform=iOS Simulator,name=${{ matrix.device }}" \
+            -resultBundlePath build/tests.xcresult CODE_SIGNING_ALLOWED=NO \
+            | tee build.log | grep -E "error:|warning: .*App/|Test Case|TEST|failed|BUILD" || { tail -80 build.log; exit 1; }
+      - name: Screenshots
+        if: always() && matrix.device
+        run: |
+          curl -s http://127.0.0.1:8099/log > shots.json || true
+          mkdir -p shots && mv shots.json shots/server.json
+          xcrun xcresulttool export attachments --path build/tests.xcresult --output-path shots || true
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.device
+        with:
+          name: screenshots-${{ matrix.name }}
+          path: |
+            shots
+            build.log
+
+      # Unsigned: a sideloading tool (Sideloadly, AltStore) signs it with your Apple ID.
+      - name: Build the IPA
+        if: matrix.name == 'IPA'
+        run: |
+          set -o pipefail
+          xcodebuild build -project BunnyPlayer.xcodeproj -scheme BunnyPlayer -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            | tee build.log | grep -E "error:|warning: .*App/|BUILD" || { tail -80 build.log; exit 1; }
+          mkdir -p Payload && cp -R build/dd/Build/Products/Release-iphoneos/BunnyPlayer.app Payload/
+          zip -qry bunny-player.ipa Payload && ls -lh bunny-player.ipa
+      - uses: actions/upload-artifact@v4
+        if: matrix.name == 'IPA'
+        with:
+          name: bunny-player-ipa
+          path: bunny-player.ipa

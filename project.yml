@@ -1,0 +1,68 @@
+# XcodeGen makes BunnyPlayer.xcodeproj from this: scripts/setup.sh
+name: BunnyPlayer
+options:
+  bundleIdPrefix: com.mwalczak
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  BunnyCore:
+    path: Core
+targets:
+  BunnyPlayer:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Resources
+    dependencies:
+      - package: BunnyCore
+      - framework: Vendor/MobileVLCKit.xcframework
+        embed: true
+    info:
+      path: build/Info.plist
+      properties:
+        CFBundleDisplayName: Bunny Player
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: Background
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIUserInterfaceStyle: Dark
+        # Most Xtream Codes servers (and channel logos) are plain HTTP.
+        NSAppTransportSecurity: {NSAllowsArbitraryLoads: true}
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mwalczak.bunnyplayer
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_BITCODE: NO
+        # Libraries VLC needs.
+        OTHER_LDFLAGS: [-lc++, -lz, -lbz2, -liconv, -framework, AudioToolbox, -framework, VideoToolbox, -framework, CoreMedia, -framework, OpenGLES, -framework, Security]
+  BunnyPlayerUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [App/UITests]
+    dependencies:
+      - target: BunnyPlayer
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.mwalczak.bunnyplayer.uitests
+        TARGETED_DEVICE_FAMILY: "1,2"
+schemes:
+  BunnyPlayer:
+    build:
+      targets:
+        BunnyPlayer: all
+        BunnyPlayerUITests: [test]
+    test:
+      targets: [BunnyPlayerUITests]
