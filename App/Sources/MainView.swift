@@ -101,7 +101,7 @@ private struct Tile: View {
                         Text(empty).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                     } else {
                         HStack(spacing: 6) { ForEach(channels.prefix(4)) { ChannelLogo(address: $0.icon, size: 36) } }
-                        Text("\(channels.count) channels").font(.caption).foregroundStyle(.secondary)
+                        Text(channels.count == 1 ? "1 channel" : "\(channels.count) channels").font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)

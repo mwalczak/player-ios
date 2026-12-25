@@ -403,14 +403,12 @@ public final class PlayerModel {
     /// Runs one recovery step; nothing else reacts to the stream meanwhile.
     private func recover(_ step: @escaping @MainActor (PlayerModel) async -> Void) {
         recovery?.cancel()
-        var task: Task<Void, Never>?
-        task = Task { [weak self] in
+        recovery = Task { [weak self] in
             guard let self else { return }
             await step(self)
-            // A step that tuned to another channel has ended itself already.
-            if self.recovery == task { self.recovery = nil }
+            // Cancelled: by a channel change, or by the step itself moving to another channel.
+            if !Task.isCancelled { self.recovery = nil }
         }
-        recovery = task
     }
 
     private func failOver(_ reason: String) async {

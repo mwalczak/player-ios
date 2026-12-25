@@ -30,8 +30,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: iPhone, device: iPhone 16 }
-          - { name: iPad, device: iPad Pro 11-inch (M4) }
+          - { name: iPhone, device: iPhone }
+          - { name: iPad, device: iPad }
           - { name: IPA }
     steps:
       - uses: actions/checkout@v4
@@ -46,8 +46,16 @@ jobs:
         run: |
           set -o pipefail
           python3 tools/mock_server.py 8099 > server.log 2>&1 &
+          # Whichever simulator of the newest iOS this machine has.
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = [(r, d['name'], d['udid']) for r, ds in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in ds if d['name'].startswith('${{ matrix.device }}')]
+          newest = max(r for r, _, _ in found)
+          pick = next(f for f in found if f[0] == newest)
+          print(pick, file=sys.stderr)
+          print(pick[2])")
           xcodebuild test -project BunnyPlayer.xcodeproj -scheme BunnyPlayer \
-            -destination "platform=iOS Simulator,name=${{ matrix.device }}" \
+            -destination "id=$ID" \
             -resultBundlePath build/tests.xcresult CODE_SIGNING_ALLOWED=NO \
             | tee build.log | grep -E "error:|warning: .*App/|Test Case|TEST|failed|BUILD" || { tail -80 build.log; exit 1; }
       - name: Screenshots

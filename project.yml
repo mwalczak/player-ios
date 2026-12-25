@@ -35,6 +35,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIUserInterfaceStyle: Dark
+        NSAccentColorName: AccentColor
         # Most Xtream Codes servers (and channel logos) are plain HTTP.
         NSAppTransportSecurity: {NSAllowsArbitraryLoads: true}
         ITSAppUsesNonExemptEncryption: false

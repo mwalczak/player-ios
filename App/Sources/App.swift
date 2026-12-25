@@ -12,7 +12,7 @@ struct BunnyPlayerApp: App {
         WindowGroup {
             RootView()
                 .environment(app)
-                .tint(.accentColor)
+                .tint(Color("AccentColor"))
                 .preferredColorScheme(.dark)
         }
         .onChange(of: phase) { _, phase in

@@ -22,7 +22,7 @@ final class PlayerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Poland"].waitForExistence(timeout: 10))
         shot("2 home")
 
-        app.tabBars.buttons["Live TV"].firstMatch.tap()
+        tab("Live TV")
         XCTAssertTrue(app.staticTexts["United Kingdom"].waitForExistence(timeout: 5))
         shot("3 live tv")
         app.staticTexts["Poland"].firstMatch.tap()
@@ -76,14 +76,14 @@ final class PlayerUITests: XCTestCase {
     func testSearchAndSettings() {
         signIn()
         XCTAssertTrue(app.staticTexts["Evening"].waitForExistence(timeout: 15))
-        app.tabBars.buttons["Search"].firstMatch.tap()
+        tab("Search")
         XCTAssertTrue(app.buttons["tnt sport"].waitForExistence(timeout: 5))
         let field = app.searchFields.firstMatch
         field.tap()
         field.typeText("sport tnt")
         XCTAssertTrue(app.staticTexts["UK: TNT Sports 2 FHD"].waitForExistence(timeout: 5))
         shot("search")
-        app.tabBars.buttons["Settings"].firstMatch.tap()
+        tab("Settings")
         XCTAssertTrue(app.staticTexts["ABCD-EFGH"].waitForExistence(timeout: 10))
         shot("settings")
     }
@@ -97,6 +97,12 @@ final class PlayerUITests: XCTestCase {
         type(app.textFields["Server URL"], "127.0.0.1:8099")
         type(app.textFields["Username"], "demo")
         type(app.secureTextFields["Password"], password + "\n")
+    }
+
+    /// At the bottom on an iPhone, at the top on an iPad.
+    private func tab(_ name: String) {
+        let bottom = app.tabBars.buttons[name]
+        (bottom.exists ? bottom : app.buttons[name].firstMatch).tap()
     }
 
     private func type(_ field: XCUIElement, _ text: String) {
