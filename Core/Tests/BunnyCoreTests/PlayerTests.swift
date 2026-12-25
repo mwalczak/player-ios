@@ -144,7 +144,7 @@ final class PlayerTests: XCTestCase {
             self.engine.streams = [:]
         }
         await eventually("Two plays") { self.player.status == .playing && self.engine.current == 2 }
-        XCTAssertEqual(Set(engine.played), [1, 2], "no other channel was tried")
+        XCTAssertEqual(engine.played, [1, 2, 2], "once more when the account is free, and no other channel")
         XCTAssertNil(player.notice)
     }
 

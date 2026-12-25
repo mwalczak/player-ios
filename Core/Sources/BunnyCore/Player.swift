@@ -373,34 +373,37 @@ public final class PlayerModel {
         let channel = playing
         engine.stop()
         status = .loading
-        // 1. Once more: servers often drop a connection or two.
+        // 1. Once more: servers often drop a connection or two. With one stream allowed on the
+        //    account it's also refused while our own last one still counts, a moment after zapping:
+        //    then once more as soon as that's over.
         if retried.insert(channel.streamId).inserted {
             recover { model in
                 await model.wait(1)
+                while model.lastStreamMayCount, !Task.isCancelled, let usage = await model.services.usage(), usage.max > 0, usage.active >= usage.max {
+                    await model.wait(1)
+                }
                 if !Task.isCancelled { model.tune() }
             }
             return
         }
         recover { model in
-            // 2. Every stream on the account is taken.
-            if let usage = await model.services.usage(), usage.max > 0, usage.active >= usage.max, !Task.isCancelled {
-                if let letGo = model.letGo, Date().timeIntervalSince(letGo) < Self.handoverSeconds * model.second {
-                    // By our own last stream, which still counts for a moment after zapping: go on trying.
-                    model.retried.remove(channel.streamId)
-                    await model.wait(1)
-                    if !Task.isCancelled { model.tune() }
-                } else {
-                    // By someone else. Say so instead of hopping through channels that would all be refused.
-                    let (streams, are) = usage.max == 1 ? ("stream", "is") : ("streams", "are")
-                    model.fail(
-                        "Stopped: all \(usage.max) \(streams) on your account \(are) in use – someone else is watching. "
-                            + "Retry takes it back (their stream will likely stop)."
-                    )
-                }
+            // 2. Every stream on the account is taken: someone else is watching. Say so instead of
+            //    hopping through channels that would all be refused too.
+            if let usage = await model.services.usage(), usage.max > 0, usage.active >= usage.max {
+                if Task.isCancelled { return }
+                let (streams, are) = usage.max == 1 ? ("stream", "is") : ("streams", "are")
+                model.fail(
+                    "Stopped: all \(usage.max) \(streams) on your account \(are) in use – someone else is watching. "
+                        + "Retry takes it back (their stream will likely stop)."
+                )
                 return
             }
             if !Task.isCancelled { await model.failOver(reason) }
         }
+    }
+
+    private var lastStreamMayCount: Bool {
+        letGo.map { Date().timeIntervalSince($0) < Self.handoverSeconds * second } ?? false
     }
 
     private func stopRecovery() {

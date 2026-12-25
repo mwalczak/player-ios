@@ -86,8 +86,11 @@ final class PlayerUITests: XCTestCase {
         // The keyboard covers the tabs.
         app.buttons["Cancel"].firstMatch.tap()
         tab("Settings")
-        XCTAssertTrue(app.staticTexts["ABCD-EFGH"].waitForExistence(timeout: 10))
+        // The row reads as one: "Share code, ABCD-EFGH".
+        let code = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'ABCD-EFGH' OR value CONTAINS 'ABCD-EFGH'")).firstMatch
+        let found = code.waitForExistence(timeout: 15)
         shot("settings")
+        XCTAssertTrue(found)
     }
 
     func testAWrongPasswordIsReported() {

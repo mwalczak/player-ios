@@ -25,8 +25,8 @@ set `BUNNY_SYNC_URL=http://127.0.0.1:8080` for the Core tests.
 
 ## Installing
 
-Every build leaves an unsigned `bunny-player.ipa` (Actions → the build → Artifacts). A sideloading
-tool such as Sideloadly or AltStore signs it with your Apple ID and installs it. With a free Apple
+The newest unsigned [`bunny-player.ipa`](https://github.com/mwalczak/player-ios/releases/latest/download/bunny-player.ipa)
+is in the releases: one for every push to main whose tests pass. A sideloading tool such as Sideloadly or AltStore signs it with your Apple ID and installs it. With a free Apple
 ID it stops working after 7 days and has to be installed again.
 
 ## Licenses

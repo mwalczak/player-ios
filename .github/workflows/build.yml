@@ -2,6 +2,7 @@ name: Build
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -88,3 +89,23 @@ jobs:
         with:
           name: bunny-player-ipa
           path: bunny-player.ipa
+
+  # Every push to main whose tests pass becomes a release, so the newest IPA is always at
+  # https://github.com/mwalczak/player-ios/releases/latest/download/bunny-player.ipa
+  release:
+    name: Release
+    needs: [core, app]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bunny-player-ipa
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" bunny-player.ipa --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" --latest --title "Bunny Player build ${{ github.run_number }}" \
+            --notes "For iPhone and iPad (iOS 17 or newer). Unsigned: install it with Sideloadly or AltStore."
