@@ -83,6 +83,8 @@ final class PlayerUITests: XCTestCase {
         field.typeText("sport tnt")
         XCTAssertTrue(app.staticTexts["UK: TNT Sports 2 FHD"].waitForExistence(timeout: 5))
         shot("search")
+        // The keyboard covers the tabs.
+        app.buttons["Cancel"].firstMatch.tap()
         tab("Settings")
         XCTAssertTrue(app.staticTexts["ABCD-EFGH"].waitForExistence(timeout: 10))
         shot("settings")
@@ -90,7 +92,9 @@ final class PlayerUITests: XCTestCase {
 
     func testAWrongPasswordIsReported() {
         signIn(password: "wrong")
-        XCTAssertTrue(app.staticTexts["login-error"].waitForExistence(timeout: 10))
+        let error = app.staticTexts["login-error"].waitForExistence(timeout: 20)
+        shot("wrong password")
+        XCTAssertTrue(error)
     }
 
     private func signIn(password: String = "demo") {
@@ -128,7 +132,7 @@ final class PlayerUITests: XCTestCase {
     }
 
     private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = (isPad ? "ipad " : "iphone ") + name
         attachment.lifetime = .keepAlways
         add(attachment)

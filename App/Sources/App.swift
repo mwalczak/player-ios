@@ -12,7 +12,7 @@ struct BunnyPlayerApp: App {
         WindowGroup {
             RootView()
                 .environment(app)
-                .tint(Color("AccentColor"))
+                .tint(Color.accent)
                 .preferredColorScheme(.dark)
         }
         .onChange(of: phase) { _, phase in
@@ -143,15 +143,6 @@ final class AppModel {
     func playerServices(_ creds: Credentials) -> PlayerServices {
         PlayerServices(
             streamURL: { [settings] in ServerUrls.liveStream(creds, $0.streamId, settings.playback.format) },
-            probe: { [settings] channel in
-                guard let url = ServerUrls.liveStream(creds, channel.streamId, settings.playback.format) else { return nil }
-                var request = URLRequest(url: url, timeoutInterval: 8)
-                request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-                // Only the answer's status; the stream itself is dropped at once.
-                guard let (bytes, response) = try? await URLSession.shared.bytes(for: request) else { return nil }
-                bytes.task.cancel()
-                return (response as? HTTPURLResponse)?.statusCode
-            },
             usage: { [weak self] in await self?.usage() },
             alternates: { [weak self] channel in
                 guard let all = self?.catalog.catalog else { return [] }

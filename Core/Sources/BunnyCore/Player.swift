@@ -91,8 +91,6 @@ public struct Autoplay: Equatable, Sendable {
 @MainActor
 public struct PlayerServices {
     public var streamURL: (Channel) -> URL?
-    /// HTTP status of a stream that didn't play, to tell a refusal from a bad connection.
-    public var probe: (Channel) async -> Int?
     /// Streams in use and allowed on the account.
     public var usage: () async -> (active: Int, max: Int)?
     public var alternates: (Channel) async -> [Channel]
@@ -102,14 +100,12 @@ public struct PlayerServices {
 
     public init(
         streamURL: @escaping (Channel) -> URL?,
-        probe: @escaping (Channel) async -> Int?,
         usage: @escaping () async -> (active: Int, max: Int)?,
         alternates: @escaping (Channel) async -> [Channel],
         guide: @escaping (Channel) async -> [EpgEntry],
         watched: @escaping (Channel) -> Void
     ) {
         self.streamURL = streamURL
-        self.probe = probe
         self.usage = usage
         self.alternates = alternates
         self.guide = guide
@@ -161,8 +157,12 @@ public final class PlayerModel {
     @ObservationIgnored private var still = 0
     @ObservationIgnored private var silentFor = 0
     @ObservationIgnored private var tracksChosen = false
+    /// Whether a stream of ours was let go of, and when: the provider counts it for a while longer.
+    @ObservationIgnored private var letGo: Date?
 
     private static let maxHops = 8
+    /// How long the provider may take to notice that our last stream is over.
+    private static let handoverSeconds = 8.0
     private static let silentSeconds = 5
     /// Quieter than this is silence (speech is around -23).
     private static let silence = -60.0
@@ -254,6 +254,7 @@ public final class PlayerModel {
     /// Stops the stream (sound and connection), keeps the channel.
     public func toBackground() {
         background = true
+        if status == .playing { letGo = Date() }
         stopRecovery()
         engine.stop()
     }
@@ -277,6 +278,7 @@ public final class PlayerModel {
 
     private func play(_ channel: Channel, notice: String?) {
         stopRecovery()
+        if status == .playing { letGo = Date() }
         playing = channel
         guide = []
         audioTracks = []
@@ -367,28 +369,34 @@ public final class PlayerModel {
     private func onFailure(_ reason: String) {
         if recovery != nil { return }
         if case .failed = status { return }
+        if status == .playing { letGo = Date() }
         let channel = playing
+        engine.stop()
+        status = .loading
         // 1. Once more: servers often drop a connection or two.
         if retried.insert(channel.streamId).inserted {
-            engine.stop()
-            status = .loading
             recover { model in
                 await model.wait(1)
                 if !Task.isCancelled { model.tune() }
             }
             return
         }
-        engine.stop()
         recover { model in
-            // 2. Refused: when every stream on the account is taken, someone else is watching. Say
-            //    so instead of hopping through channels that would all be refused too.
-            if let code = await model.services.probe(channel), code >= 400, !Task.isCancelled,
-               let usage = await model.services.usage(), usage.max > 0, usage.active >= usage.max, !Task.isCancelled {
-                let (streams, are) = usage.max == 1 ? ("stream", "is") : ("streams", "are")
-                model.fail(
-                    "Stopped: all \(usage.max) \(streams) on your account \(are) in use – someone else is watching. "
-                        + "Retry takes it back (their stream will likely stop)."
-                )
+            // 2. Every stream on the account is taken.
+            if let usage = await model.services.usage(), usage.max > 0, usage.active >= usage.max, !Task.isCancelled {
+                if let letGo = model.letGo, Date().timeIntervalSince(letGo) < Self.handoverSeconds * model.second {
+                    // By our own last stream, which still counts for a moment after zapping: go on trying.
+                    model.retried.remove(channel.streamId)
+                    await model.wait(1)
+                    if !Task.isCancelled { model.tune() }
+                } else {
+                    // By someone else. Say so instead of hopping through channels that would all be refused.
+                    let (streams, are) = usage.max == 1 ? ("stream", "is") : ("streams", "are")
+                    model.fail(
+                        "Stopped: all \(usage.max) \(streams) on your account \(are) in use – someone else is watching. "
+                            + "Retry takes it back (their stream will likely stop)."
+                    )
+                }
                 return
             }
             if !Task.isCancelled { await model.failOver(reason) }

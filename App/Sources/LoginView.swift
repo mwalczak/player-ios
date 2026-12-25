@@ -40,7 +40,7 @@ struct LoginView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Image(systemName: "play.tv.fill").font(.system(size: 52)).foregroundStyle(Color.accentColor)
+                Image(systemName: "play.tv.fill").font(.system(size: 52)).foregroundStyle(Color.accent)
                 Text("Bunny Player").font(.largeTitle.bold())
                 Text("Sign in with the Xtream Codes details from your provider (e.g. the mybunny.tv account page or welcome email). Your favorites and lists from other devices come along.")
                     .foregroundStyle(.secondary)

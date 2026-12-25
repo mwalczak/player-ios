@@ -52,7 +52,6 @@ final class PlayerTests: XCTestCase {
     private var player: PlayerModel!
     private var watched: [Int] = []
     private var alternates: [Channel] = []
-    private var refused: Set<Int> = []
     private var usage: (active: Int, max: Int)? = (0, 1)
 
     private func start(_ streams: [Int: FakeEngine.Stream], index: Int = 0, settings: PlaybackSettings = PlaybackSettings(), configure: (PlayerModel) -> Void = { _ in }) {
@@ -60,7 +59,6 @@ final class PlayerTests: XCTestCase {
         engine.streams = streams
         let services = PlayerServices(
             streamURL: { URL(string: "http://tv/live/\($0.streamId).ts") },
-            probe: { [unowned self] in refused.contains($0.streamId) ? 403 : 200 },
             usage: { [unowned self] in usage },
             alternates: { [unowned self] _ in alternates },
             guide: { [EpgEntry(title: "On \($0.name)", description: "", start: 0, end: 1)] },
@@ -123,7 +121,6 @@ final class PlayerTests: XCTestCase {
     }
 
     func testAFullAccountIsntHuntedThrough() async {
-        refused = [1, 2, 3]
         usage = (1, 1)
         start([1: .fails, 2: .fails, 3: .fails])
         await eventually("it stops") { if case .failed(let m) = self.player.status { return m.contains("in use") } else { return false } }
@@ -133,6 +130,22 @@ final class PlayerTests: XCTestCase {
         engine.streams = [:]
         player.reload()
         await eventually("it plays") { self.player.status == .playing }
+    }
+
+    func testOurOwnLastStreamIsWaitedForAfterZapping() async {
+        start([2: .fails])
+        await eventually("One plays") { self.player.status == .playing }
+        // One stream allowed, and the provider still counts the one we've just left.
+        usage = (1, 1)
+        player.next()
+        Task {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            self.usage = (0, 1)
+            self.engine.streams = [:]
+        }
+        await eventually("Two plays") { self.player.status == .playing && self.engine.current == 2 }
+        XCTAssertEqual(Set(engine.played), [1, 2], "no other channel was tried")
+        XCTAssertNil(player.notice)
     }
 
     func testASilentChannelIsLeftUnlessThatsTurnedOff() async throws {

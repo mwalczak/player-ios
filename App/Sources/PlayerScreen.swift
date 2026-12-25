@@ -222,7 +222,7 @@ private struct PlayerControls: View {
     }
 
     private func button(_ label: String, _ name: String, size: CGFloat = 20, on: Bool = false, enabled: Bool = true, action: @escaping () -> Void) -> some View {
-        Button { action(); touched += 1 } label: { icon(name, size: size).foregroundStyle(on ? Color.accentColor : .white) }
+        Button { action(); touched += 1 } label: { icon(name, size: size).foregroundStyle(on ? Color.accent : .white) }
             .disabled(!enabled)
             .opacity(enabled ? 1 : 0.35)
             .accessibilityLabel(label)
@@ -315,7 +315,7 @@ private struct PlayerSheetView: View {
             HStack(spacing: 12) {
                 ChannelLogo(address: channel.icon, size: 36)
                 VStack(alignment: .leading) {
-                    Text(channel.name).foregroundStyle(on ? Color.accentColor : .primary)
+                    Text(channel.name).foregroundStyle(on ? Color.accent : .primary)
                     if let subtitle { Text(subtitle).font(.caption).foregroundStyle(.secondary) }
                 }
             }

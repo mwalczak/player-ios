@@ -3,6 +3,7 @@ import ImageIO
 import SwiftUI
 
 extension Color {
+    static let accent = Color("AccentColor")
     static let background = Color("Background")
     static let card = Color(red: 0x17 / 255, green: 0x1D / 255, blue: 0x23 / 255)
     static let logoBack = Color(red: 0x1E / 255, green: 0x25 / 255, blue: 0x2C / 255)
@@ -90,7 +91,7 @@ struct ChannelRow: View {
             .buttonStyle(.plain)
             Button { app.library.toggleFavorite(channel) } label: {
                 Image(systemName: favorite ? "star.fill" : "star")
-                    .foregroundStyle(favorite ? Color.accentColor : .secondary)
+                    .foregroundStyle(favorite ? Color.accent : .secondary)
                     .frame(width: 36, height: 44)
             }
             .buttonStyle(.plain)
@@ -146,7 +147,7 @@ struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.headline).foregroundStyle(Color.accentColor)
+        Text(text).font(.headline).foregroundStyle(Color.accent)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 10)
             .accessibilityAddTraits(.isHeader)

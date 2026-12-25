@@ -96,7 +96,7 @@ private struct Tile: View {
         HStack(spacing: 0) {
             NavigationLink(value: source) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label { Text(title).font(.headline).lineLimit(1) } icon: { Image(systemName: icon).foregroundStyle(Color.accentColor) }
+                    Label { Text(title).font(.headline).lineLimit(1) } icon: { Image(systemName: icon).foregroundStyle(Color.accent) }
                     if channels.isEmpty {
                         Text(empty).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                     } else {
@@ -109,7 +109,7 @@ private struct Tile: View {
             }
             .buttonStyle(.plain)
             Button { app.play(title, channels) } label: {
-                Image(systemName: "play.fill").font(.title3).foregroundStyle(Color.accentColor).frame(width: 48, height: 88)
+                Image(systemName: "play.fill").font(.title3).foregroundStyle(Color.accent).frame(width: 48, height: 88)
             }
             .buttonStyle(.plain)
             .disabled(channels.isEmpty)
@@ -163,7 +163,7 @@ struct LiveView: View {
     private func row(_ source: ChannelSource, _ name: String, _ count: Int, icon: String?) -> some View {
         NavigationLink(value: source) {
             HStack(spacing: 10) {
-                if let icon { Image(systemName: icon).foregroundStyle(Color.accentColor) }
+                if let icon { Image(systemName: icon).foregroundStyle(Color.accent) }
                 Text(name).lineLimit(2).multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 Text("\(count)").font(.caption).foregroundStyle(.secondary)
